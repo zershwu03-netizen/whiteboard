@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>工程施工記錄板</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#e8e4d8;font-family:-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;min-height:100vh;}
+.app{max-width:480px;margin:0 auto;}
+.header{background:#1a2332;color:white;padding:12px 16px;border-radius:12px 12px 0 0;}
+.header-title{font-size:17px;font-weight:600;}
+.header-sub{font-size:12px;opacity:.55;margin-top:2px;}
+.tab-row{display:flex;background:#111d2b;}
+.tab{flex:1;padding:10px;text-align:center;font-size:13px;color:rgba(255,255,255,.5);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
+.tab.active{color:white;border-bottom-color:#c85a1a;}
+
+/* ── 白板 ── */
+.wb{background:#fff;border:3px solid #111;}
+.wb-row{display:flex;align-items:center;border-bottom:2px solid #111;padding:6px 10px;gap:6px;min-height:36px;}
+.cell-label{font-size:14px;font-weight:700;color:#111;white-space:nowrap;}
+.d-inp{border:none;border-bottom:2px solid #999;font-size:14px;color:#111;outline:none;background:transparent;text-align:center;padding:2px 2px;}
+.d-inp.yr{width:44px;}.d-inp.md{width:28px;}
+.d-sep{font-size:14px;color:#111;}
+
+/* 下拉 */
+.dd-row{display:flex;align-items:center;border-bottom:2px solid #111;padding:0;min-height:36px;position:relative;}
+.dd-row.half{flex:1;border-bottom:none;border-right:1.5px solid #555;min-height:36px;position:relative;}
+.dd-row.half:last-child{border-right:none;}
+.sv-wrap{display:flex;align-items:center;border-bottom:2px solid #111;min-height:36px;}
+.dd-label{font-size:14px;font-weight:700;color:#111;white-space:nowrap;padding:0 8px;flex-shrink:0;}
+.dd-trigger{flex:1;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 2px;cursor:pointer;min-width:0;gap:4px;}
+.dd-value{font-size:13px;color:#111;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1.5px solid #bbb;padding-bottom:2px;}
+.dd-value.ph{color:#bbb;}
+.dd-arrow{font-size:11px;color:#888;flex-shrink:0;}
+.dd-popup{display:none;position:absolute;top:100%;left:0;right:0;background:white;border:1.5px solid #999;border-top:none;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.18);border-radius:0 0 8px 8px;}
+.dd-popup.open{display:block;}
+.dd-list{max-height:140px;overflow-y:auto;}
+.dd-opt{padding:10px 12px;font-size:13px;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:space-between;border-bottom:.5px solid #eee;}
+.dd-opt:active{background:#f5f3ec;}
+.dd-opt.sel{background:#eef5ee;font-weight:600;}
+.dd-del{color:#c00;font-size:15px;padding:2px 4px;}
+.dd-add-row{display:flex;border-top:1.5px solid #ddd;}
+.dd-add-inp{flex:1;border:none;outline:none;padding:9px 10px;font-size:13px;color:#111;background:#fafaf7;}
+.dd-add-inp::placeholder{color:#ccc;}
+.dd-add-btn{background:#1a2332;color:white;border:none;padding:9px 12px;font-size:12px;cursor:pointer;white-space:nowrap;border-radius:0 0 7px 0;}
+
+/* 主體 */
+.wb-body{display:grid;grid-template-columns:1fr 1fr 170px;border-bottom:2px solid #111;}
+.wb-col:not(:last-child){border-right:1.5px solid #555;}
+
+/* 自訂工項跨兩欄 */
+.wb-custom-row{display:flex;align-items:center;border-top:1px solid #ddd;padding:4px 6px;gap:5px;min-height:34px;grid-column:1/3;border-right:1.5px solid #555;}
+
+.check-row{display:flex;align-items:center;border-bottom:1px solid #ddd;padding:4px 6px;gap:5px;min-height:34px;}
+.check-row:last-child{border-bottom:none;}
+.cb{width:18px;height:18px;min-width:18px;border:2px solid #333;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:white;flex-shrink:0;}
+.cb.on{background:#111;border-color:#111;}
+.ck{width:9px;height:5px;border-left:2.5px solid white;border-bottom:2.5px solid white;transform:rotate(-45deg) translateY(-1px);opacity:0;}
+.cb.on .ck{opacity:1;}
+.item-lbl{font-size:13px;color:#111;font-weight:600;white-space:nowrap;}
+.ci{flex:1;border:none;border-bottom:1.5px solid #bbb;font-size:13px;color:#111;outline:none;background:transparent;padding:2px 3px;min-width:0;font-weight:600;}
+.ci::placeholder{color:#bbb;font-weight:400;}
+
+/* 右欄 */
+.right-col{display:flex;flex-direction:column;}
+.info-cell{display:flex;align-items:center;border-bottom:1px solid #ddd;padding:4px 8px;gap:5px;min-height:34px;}
+.info-cell:last-child{border-bottom:none;}
+.i-lbl{font-size:13px;font-weight:700;color:#111;white-space:nowrap;min-width:30px;}
+.i-inp{flex:1;border:none;border-bottom:1.5px solid #ccc;font-size:13px;color:#111;outline:none;background:transparent;padding:2px 3px;text-align:right;min-width:0;}
+.i-inp::placeholder{color:#ccc;font-size:11px;}
+.i-unit{font-size:10px;color:#444;white-space:nowrap;flex-shrink:0;}
+
+.wb-loc{display:flex;align-items:flex-start;padding:6px 10px;gap:8px;min-height:56px;}
+.loc-ta{flex:1;border:none;outline:none;background:transparent;font-size:14px;color:#111;resize:none;line-height:1.5;padding:2px 3px;font-family:inherit;min-height:44px;}
+.loc-ta::placeholder{color:#ccc;font-size:13px;}
+
+.go-bar{background:#1a2332;padding:12px;}
+.btn-go{width:100%;padding:14px;border:none;border-radius:10px;background:#c85a1a;color:white;font-size:15px;font-weight:600;cursor:pointer;letter-spacing:.5px;}
+
+/* ── 相機 ── */
+#pCam{background:#000;}
+.cam-wrap{position:relative;width:100%;background:#000;overflow:hidden;}
+.cam-wrap canvas.live{display:block;width:100%;height:auto;}
+.cam-err{color:white;font-size:14px;text-align:center;padding:50px 20px;background:#111;display:none;line-height:1.7;}
+.cam-bottom{background:#111;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.cam-flip{background:rgba(255,255,255,.12);border:none;border-radius:50%;width:50px;height:50px;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.cam-shoot{width:74px;height:74px;border-radius:50%;border:5px solid white;background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .1s;}
+.cam-shoot:active{transform:scale(.88);}
+.cam-inner{width:60px;height:60px;border-radius:50%;background:white;border:4px solid #ccc;}
+.cam-back{background:rgba(255,255,255,.12);border:none;border-radius:10px;color:white;font-size:13px;padding:12px 16px;cursor:pointer;}
+.result-bar{background:#1a2332;padding:12px;display:flex;gap:10px;}
+.btn-save2{flex:1;padding:13px;border:none;border-radius:10px;background:#2a5a2e;color:white;font-size:14px;font-weight:600;cursor:pointer;}
+.btn-retake{padding:13px 18px;border:none;border-radius:10px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);font-size:13px;cursor:pointer;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:#2a5a2e;color:white;padding:11px 22px;border-radius:22px;font-size:13px;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;z-index:999;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-title">工程施工記錄板</div>
+    <div class="header-sub">數位白板 · 即時疊加拍照</div>
+  </div>
+  <div class="tab-row">
+    <div class="tab active" id="t-wb" onclick="sw('wb')">📋 填寫白板</div>
+    <div class="tab" id="t-cam" onclick="sw('cam')">📷 即時相機</div>
+  </div>
+
+  <!-- 白板頁 -->
+  <div id="pWb">
+    <div class="wb">
+      <!-- 施工日期 -->
+      <div class="wb-row">
+        <span class="cell-label">施工日期</span>
+        <input class="d-inp yr" id="dY" maxlength="3"/>
+        <span class="d-sep">年</span>
+        <input class="d-inp md" id="dM" maxlength="2"/>
+        <span class="d-sep">月</span>
+        <input class="d-inp md" id="dD" maxlength="2"/>
+        <span class="d-sep">日</span>
+      </div>
+      <!-- 工程名稱 -->
+      <div class="dd-row" id="rProj">
+        <span class="dd-label">工程名稱</span>
+        <div class="dd-trigger" onclick="tDD('proj')">
+          <span class="dd-value ph" id="vProj">請選擇或新增…</span><span class="dd-arrow">▾</span>
+        </div>
+        <div class="dd-popup" id="dProj">
+          <div class="dd-list" id="lProj"></div>
+          <div class="dd-add-row">
+            <input class="dd-add-inp" id="iProj" placeholder="新增工程名稱…" maxlength="40" onkeydown="if(event.key==='Enter')dAdd('proj')"/>
+            <button class="dd-add-btn" onclick="dAdd('proj')">新增</button>
+          </div>
+        </div>
+      </div>
+      <!-- 監造 + 廠商 -->
+      <div class="sv-wrap">
+        <div class="dd-row half" id="rSup">
+          <span class="dd-label">監造</span>
+          <div class="dd-trigger" onclick="tDD('sup')">
+            <span class="dd-value ph" id="vSup">選擇…</span><span class="dd-arrow">▾</span>
+          </div>
+          <div class="dd-popup" id="dSup">
+            <div class="dd-list" id="lSup"></div>
+            <div class="dd-add-row">
+              <input class="dd-add-inp" id="iSup" placeholder="新增監造單位…" maxlength="20" onkeydown="if(event.key==='Enter')dAdd('sup')"/>
+              <button class="dd-add-btn" onclick="dAdd('sup')">新增</button>
+            </div>
+          </div>
+        </div>
+        <div class="dd-row half" id="rVen" style="border-right:none;">
+          <span class="dd-label">廠商</span>
+          <div class="dd-trigger" onclick="tDD('ven')">
+            <span class="dd-value ph" id="vVen">選擇…</span><span class="dd-arrow">▾</span>
+          </div>
+          <div class="dd-popup" id="dVen">
+            <div class="dd-list" id="lVen"></div>
+            <div class="dd-add-row">
+              <input class="dd-add-inp" id="iVen" placeholder="新增廠商名稱…" maxlength="20" onkeydown="if(event.key==='Enter')dAdd('ven')"/>
+              <button class="dd-add-btn" onclick="dAdd('ven')">新增</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 主體：使用 CSS grid 讓自訂工項跨兩欄 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 170px;border-bottom:2px solid #111;">
+        <!-- 左欄 5項 -->
+        <div style="border-right:1.5px solid #555;">
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">交維/板車</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">路面切割</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">刨機/怪手</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">刨除厚度</span></div>
+          <div class="check-row" style="border-bottom:none;"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">鏟土/清掃機</span></div>
+        </div>
+        <!-- 中欄 5項 -->
+        <div style="border-right:1.5px solid #555;">
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">黏層灑佈</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">道路鋪設</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">道路滾壓</span></div>
+          <div class="check-row"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">三米直規</span></div>
+          <div class="check-row" style="border-bottom:none;"><div class="cb" onclick="tog(this)"><div class="ck"></div></div><span class="item-lbl">AC 完工</span></div>
+        </div>
+        <!-- 右欄：溫度/空重/淨重/總重/L·M² -->
+        <div class="right-col" id="rightCol">
+          <div class="info-cell"><span class="i-lbl">溫度</span><input class="i-inp" id="temp" type="number" step="0.1" placeholder="--"/><span class="i-unit">°C</span></div>
+          <div class="info-cell"><span class="i-lbl">空重</span><input class="i-inp" id="w1" type="number" step="0.1" placeholder="--"/><span class="i-unit">g</span></div>
+          <div class="info-cell"><span class="i-lbl">淨重</span><input class="i-inp" id="w2" type="number" step="0.1" placeholder="--"/><span class="i-unit">g</span></div>
+          <div class="info-cell"><span class="i-lbl">總重</span><input class="i-inp" id="w3" type="number" step="0.1" placeholder="--"/><span class="i-unit">g</span></div>
+          <div class="info-cell" style="border-bottom:none;"><span class="i-lbl"></span><input class="i-inp" id="w4" type="number" step="0.01" placeholder="--"/><span class="i-unit">L/M²</span></div>
+        </div>
+      </div>
+
+      <!-- 自訂工項跨兩欄 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 170px;border-bottom:2px solid #111;">
+        <div style="grid-column:1/3;border-right:1.5px solid #555;display:flex;align-items:center;padding:4px 6px;gap:5px;min-height:34px;">
+          <div class="cb" id="cbCust" onclick="tog(this)"><div class="ck"></div></div>
+          <input class="ci" id="custL" placeholder="自訂工項（跨兩欄）…" maxlength="16"/>
+        </div>
+        <!-- 右欄空白對齊 -->
+        <div></div>
+      </div>
+
+      <!-- 施工地點 -->
+      <div class="wb-loc">
+        <span class="cell-label" style="padding-top:3px;">施工地點</span>
+        <textarea class="loc-ta" id="loc" placeholder="填寫路名、里程、區段…" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="go-bar">
+      <button class="btn-go" onclick="sw('cam')">📷 填好了，開啟即時相機</button>
+    </div>
+  </div>
+
+  <!-- 相機頁 -->
+  <div id="pCam" style="display:none;">
+    <div class="cam-wrap" id="camWrap">
+      <video id="vid" autoplay playsinline muted style="display:none;position:absolute;"></video>
+      <canvas id="liveC" class="live"></canvas>
+      <div class="cam-err" id="camErr">
+        ⚠️ 無法開啟鏡頭<br>
+        <small>請確認已允許相機權限<br>並使用 HTTPS 或 localhost</small>
+      </div>
+    </div>
+    <div id="resultBar" style="display:none;">
+      <div class="result-bar">
+        <button class="btn-save2" onclick="saveImg()">💾 儲存照片</button>
+        <button class="btn-retake" onclick="retake()">重拍</button>
+      </div>
+    </div>
+    <div class="cam-bottom" id="camBtm">
+      <button class="cam-flip" onclick="flip()" title="切換鏡頭">🔄</button>
+      <button class="cam-shoot" onclick="shoot()"><div class="cam-inner"></div></button>
+      <button class="cam-back" onclick="sw('wb')">← 返回白板</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 日期初始 ──
+(function(){
+  const n=new Date();
+  document.getElementById('dY').value=n.getFullYear()-1911;
+  document.getElementById('dM').value=n.getMonth()+1;
+  document.getElementById('dD').value=n.getDate();
+})();
+
+// ── 下拉選單 ──
+const KEYS={proj:'wb_proj3',sup:'wb_sup3',ven:'wb_ven3'};
+const sel={proj:'',sup:'',ven:''};
+const rowIds={proj:'rProj',sup:'rSup',ven:'rVen'};
+const popIds={proj:'dProj',sup:'dSup',ven:'dVen'};
+const listIds={proj:'lProj',sup:'lSup',ven:'lVen'};
+const inpIds={proj:'iProj',sup:'iSup',ven:'iVen'};
+const valIds={proj:'vProj',sup:'vSup',ven:'vVen'};
+const ph={proj:'請選擇或新增…',sup:'選擇…',ven:'選擇…'};
+
+function ld(k){try{return JSON.parse(localStorage.getItem(KEYS[k]))||[];}catch(e){return[];}}
+function sv(k,l){try{localStorage.setItem(KEYS[k],JSON.stringify(l));}catch(e){}}
+
+let openDD=null;
+function tDD(k){
+  if(openDD&&openDD!==k)clDD(openDD);
+  const p=document.getElementById(popIds[k]);
+  const o=p.classList.toggle('open');
+  openDD=o?k:null;
+  if(o)rnDDL(k);
+}
+function clDD(k){
+  const p=document.getElementById(popIds[k]);
+  if(p)p.classList.remove('open');
+  if(openDD===k)openDD=null;
+}
+document.addEventListener('click',e=>{
+  if(!openDD)return;
+  const r=document.getElementById(rowIds[openDD]);
+  if(r&&!r.contains(e.target))clDD(openDD);
+});
+function rnDDL(k){
+  const list=ld(k);
+  const el=document.getElementById(listIds[k]);
+  el.innerHTML='';
+  if(!list.length){
+    el.innerHTML='<div style="padding:10px 12px;font-size:12px;color:#bbb;">尚無項目，請在下方新增</div>';
+    return;
+  }
+  list.forEach((name,i)=>{
+    const row=document.createElement('div');
+    row.className='dd-opt'+(sel[k]===name?' sel':'');
+    row.innerHTML=`<span>${name}</span><span class="dd-del" data-k="${k}" data-i="${i}">✕</span>`;
+    row.addEventListener('click',e=>{
+      if(!e.target.classList.contains('dd-del'))dSel(k,name);
+    });
+    el.appendChild(row);
+  });
+  el.querySelectorAll('.dd-del').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      dDel(btn.dataset.k,parseInt(btn.dataset.i));
+    });
+  });
+}
+function dSel(k,name){
+  sel[k]=name;
+  const v=document.getElementById(valIds[k]);
+  v.textContent=name;v.classList.remove('ph');
+  clDD(k);
+}
+function dAdd(k){
+  const inp=document.getElementById(inpIds[k]);
+  const val=inp.value.trim();if(!val)return;
+  const list=ld(k);
+  if(list.includes(val)){toast('已存在相同名稱');return;}
+  list.push(val);sv(k,list);inp.value='';
+  dSel(k,val);rnDDL(k);toast('已新增');
+}
+function dDel(k,i){
+  const list=ld(k);const name=list[i];
+  list.splice(i,1);sv(k,list);
+  if(sel[k]===name){
+    sel[k]='';
+    const v=document.getElementById(valIds[k]);
+    v.textContent=ph[k];v.classList.add('ph');
+  }
+  rnDDL(k);toast('已刪除：'+name);
+}
+
+function tog(b){b.classList.toggle('on');}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── Tab 切換 ──
+function sw(t){
+  document.getElementById('t-wb').classList.toggle('active',t==='wb');
+  document.getElementById('t-cam').classList.toggle('active',t==='cam');
+  document.getElementById('pWb').style.display=t==='wb'?'block':'none';
+  document.getElementById('pCam').style.display=t==='cam'?'block':'none';
+  if(t==='cam')startCam();else stopCam();
+}
+
+// ── 相機 ──
+let stream=null,facing='environment',rafId=null,shot=false,shotData=null;
+
+async function startCam(){
+  shot=false;shotData=null;
+  document.getElementById('resultBar').style.display='none';
+  document.getElementById('camBtm').style.display='flex';
+  document.getElementById('camErr').style.display='none';
+  const lc=document.getElementById('liveC');
+  lc.style.display='block';
+  try{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},
+      audio:false
+    });
+    const vid=document.getElementById('vid');
+    vid.srcObject=stream;
+    await vid.play();
+    loopDraw();
+  }catch(e){
+    document.getElementById('camErr').style.display='block';
+    lc.style.display='none';
+    console.error(e);
+  }
+}
+
+function stopCam(){
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+}
+
+function flip(){
+  facing=facing==='environment'?'user':'environment';
+  startCam();
+}
+
+function loopDraw(){
+  const vid=document.getElementById('vid');
+  const lc=document.getElementById('liveC');
+  function frame(){
+    if(shot)return;
+    if(vid.readyState>=2&&vid.videoWidth>0){
+      lc.width=vid.videoWidth;
+      lc.height=vid.videoHeight;
+      const ctx=lc.getContext('2d');
+      ctx.drawImage(vid,0,0);
+      drawWB(ctx,lc.width,lc.height);
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+  rafId=requestAnimationFrame(frame);
+}
+
+function shoot(){
+  shot=true;
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  const lc=document.getElementById('liveC');
+  shotData=lc.toDataURL('image/jpeg',0.94);
+  document.getElementById('camBtm').style.display='none';
+  document.getElementById('resultBar').style.display='block';
+  stopCam();
+}
+
+function retake(){
+  shot=false;shotData=null;
+  startCam();
+}
+
+function saveImg(){
+  if(!shotData)return;
+  const d=getData();
+  const name=d.projName.replace(/[\/\\:*?"<>|]/g,'_').substring(0,20);
+  const fn=`施工記錄_${name}_${d.yr}${String(d.mo).padStart(2,'0')}${String(d.dy).padStart(2,'0')}.jpg`;
+  const a=document.createElement('a');
+  a.download=fn;a.href=shotData;a.click();
+  toast('已儲存：'+fn);
+}
+
+// ── 資料收集 ──
+function getData(){
+  const lL=['交維/板車','路面切割','刨機/怪手','刨除厚度','鏟土/清掃機'];
+  const mL=['黏層灑佈','道路鋪設','道路滾壓','三米直規','AC完工'];
+  const custL=document.getElementById('custL').value.trim();
+  const custOn=document.getElementById('cbCust').classList.contains('on');
+  // 左欄 checkboxes (5個)
+  const lBoxes=[...document.querySelectorAll('#pWb .wb .cb:not(#cbCust)')];
+  const lS=lBoxes.slice(0,5).map(b=>b.classList.contains('on'));
+  const mS=lBoxes.slice(5,10).map(b=>b.classList.contains('on'));
+  return{
+    yr:document.getElementById('dY').value.trim(),
+    mo:document.getElementById('dM').value.trim(),
+    dy:document.getElementById('dD').value.trim(),
+    projName:sel.proj||'（未選擇）',
+    sup:sel.sup||'',
+    ven:sel.ven||'',
+    temp:document.getElementById('temp').value.trim(),
+    w1:document.getElementById('w1').value.trim(),
+    w2:document.getElementById('w2').value.trim(),
+    w3:document.getElementById('w3').value.trim(),
+    w4:document.getElementById('w4').value.trim(),
+    loc:document.getElementById('loc').value.trim(),
+    lL,mL,lS,mS,custL,custOn,
+  };
+}
+
+// ── 白板繪製 ──
+function drawWB(ctx,PW,PH){
+  const d=getData();
+  const WBW=Math.round(PW*0.68);
+  const WBH=Math.round(WBW*(20/15));
+  const WBX=Math.round((PW-WBW)/2);
+  const WBY=Math.round((PH-WBH)/2);
+  const sc=WBW/480;
+  const F=n=>Math.round(n*sc);
+
+  // 背景
+  ctx.fillStyle='rgba(255,255,255,0.95)';
+  rRect(ctx,WBX,WBY,WBW,WBH,F(6));ctx.fill();
+  ctx.strokeStyle='#111';ctx.lineWidth=F(3.5);ctx.stroke();
+
+  function tx(t,x,y,sz,bold){
+    if(!t)return;
+    ctx.font=`${bold?'bold':''} ${F(sz)}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    ctx.fillStyle='#111';ctx.fillText(t,x,y);
+  }
+  function hl(y,thick){
+    ctx.beginPath();ctx.moveTo(WBX,y);ctx.lineTo(WBX+WBW,y);
+    ctx.strokeStyle='#111';ctx.lineWidth=thick?F(3):F(1);ctx.stroke();
+  }
+  function vl(x,y1,y2){
+    ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y2);
+    ctx.strokeStyle='#555';ctx.lineWidth=F(1.5);ctx.stroke();
+  }
+  function chk(x,y,s,on){
+    ctx.strokeStyle='#333';ctx.lineWidth=F(2);ctx.strokeRect(x,y,s,s);
+    if(on){
+      ctx.strokeStyle='#111';ctx.lineWidth=F(2.5);
+      ctx.beginPath();
+      ctx.moveTo(x+F(2),y+s*.55);
+      ctx.lineTo(x+s*.42,y+s-F(2.5));
+      ctx.lineTo(x+s-F(2),y+F(2));
+      ctx.stroke();
+    }
+  }
+
+  const pad=F(10);
+  let cy=WBY;
+  const rH=F(32);
+
+  // 施工日期
+  tx('施工日期',WBX+pad,cy+rH*.72,13,true);
+  tx(`${d.yr}年  ${d.mo}月  ${d.dy}日`,WBX+F(80),cy+rH*.72,13,false);
+  cy+=rH;hl(cy,true);
+
+  // 工程名稱
+  tx('工程名稱',WBX+pad,cy+rH*.72,13,true);
+  tx(d.projName,WBX+F(80),cy+rH*.72,12,false);
+  cy+=rH;hl(cy,true);
+
+  // 監造 + 廠商
+  const hw=Math.round(WBW/2);
+  tx('監造',WBX+pad,cy+rH*.72,13,true);
+  tx(d.sup,WBX+F(40),cy+rH*.72,12,false);
+  vl(WBX+hw,cy,cy+rH);
+  tx('廠商',WBX+hw+pad,cy+rH*.72,13,true);
+  tx(d.ven,WBX+hw+F(40),cy+rH*.72,12,false);
+  cy+=rH;hl(cy,true);
+
+  // Body: 5 data rows + 1 custom row
+  const bodyH=WBH-(rH*3+F(56));
+  const rowH=Math.round(bodyH/6); // 5 rows + 1 custom
+  const fixedRows=5;
+
+  const c3W=Math.round(WBW*.355);
+  const c1W=Math.round((WBW-c3W)/2);
+  const c2W=WBW-c3W-c1W;
+  const c1X=WBX,c2X=WBX+c1W,c3X=WBX+c1W+c2W;
+
+  const rightRows=[
+    ['溫度',d.temp?d.temp+'°C':''],
+    ['空重',d.w1?d.w1+'g':''],
+    ['淨重',d.w2?d.w2+'g':''],
+    ['總重',d.w3?d.w3+'g':''],
+    ['',d.w4?d.w4+' L/M²':''],
+  ];
+
+  for(let i=0;i<fixedRows;i++){
+    const ry=cy+i*rowH;
+    if(i>0){
+      ctx.beginPath();ctx.moveTo(WBX,ry);ctx.lineTo(WBX+WBW,ry);
+      ctx.strokeStyle='#ccc';ctx.lineWidth=F(1);ctx.stroke();
+    }
+    const my=ry+rowH*.67;
+    const cs=F(14);const cy2=ry+rowH*.5-cs/2;
+    // left
+    chk(c1X+pad,cy2,cs,d.lS[i]);
+    tx(d.lL[i],c1X+pad+cs+F(4),my,13,false);
+    // mid
+    chk(c2X+pad,cy2,cs,d.mS[i]);
+    tx(d.mL[i],c2X+pad+cs+F(4),my,13,false);
+    // right
+    const rr=rightRows[i];
+    if(rr[0])tx(rr[0],c3X+F(6),my,12,true);
+    if(rr[1])tx(rr[1],c3X+F(36),my,12,false);
+  }
+  vl(c2X,cy,cy+fixedRows*rowH);
+  vl(c3X,cy,cy+fixedRows*rowH);
+  cy+=fixedRows*rowH;
+
+  // 自訂工項列（跨左+中欄）
+  hl(cy,false);
+  const custY=cy+rowH*.67;
+  const cs2=F(14);const cy3=cy+rowH*.5-cs2/2;
+  chk(c1X+pad,cy3,cs2,d.custOn);
+  if(d.custL)tx(d.custL,c1X+pad+cs2+F(4),custY,13,false);
+  else{
+    ctx.font=`${F(11)}px "Noto Sans TC",sans-serif`;
+    ctx.fillStyle='#ccc';
+    ctx.fillText('（自訂工項）',c1X+pad+cs2+F(4),custY);
+  }
+  vl(c3X,cy,cy+rowH);
+  cy+=rowH;hl(cy,true);
+
+  // 施工地點
+  tx('施工地點',WBX+pad,cy+F(20),13,true);
+  const locLines=(d.loc||'').split('\n');
+  locLines.forEach((line,li)=>{
+    if(line)tx(line,WBX+F(82),cy+F(20)+li*F(20),13,false);
+  });
+}
+
+function rRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+</script>
+</body>
+</html>
