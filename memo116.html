@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>116 備忘</title>
 <style>
 :root{--fs:17px;--bg:#14161a;--card:#1f232a;--line:#2e343e;--tx:#e8eaed;--mut:#9aa3ad;--acc:#8fb8dd}
@@ -80,8 +81,18 @@ function setFont(px,btn){
 }
 try{const s=localStorage.getItem('fs');if(s==='20')setFont(20,document.getElementById('f2'))}catch(e){}
 
-let tx=0,ty=0;
-document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+let sx=0,sy=0,swiping=false;
+function sStart(x,y){sx=x;sy=y;swiping=true}
+function sEnd(x,y){
+  if(!swiping)return; swiping=false;
+  const dx=x-sx, dy=y-sy;
+  if(document.getElementById('answer').style.display==='block' && dx<-40 && Math.abs(dx)>Math.abs(dy)) goHome();
+}
+document.addEventListener('touchstart',e=>sStart(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true});
+document.addEventListener('touchend',e=>sEnd(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true});
+document.addEventListener('touchcancel',()=>{swiping=false},{passive:true});
+document.addEventListener('pointerdown',e=>sStart(e.clientX,e.clientY));
+document.addEventListener('pointerup',e=>sEnd(e.clientX,e.clientY));
 document.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
   if(ans.style.display==='block' && dx<-60 && Math.abs(dy)<60) goHome();
