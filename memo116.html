@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>116 備忘</title>
 <style>
-:root{--fs:21px;--bg:#14161a;--card:#1f232a;--line:#2e343e;--tx:#e8eaed;--mut:#9aa3ad;--acc:#8fb8dd}
+:root{--fs:17px;--bg:#14161a;--card:#1f232a;--line:#2e343e;--tx:#e8eaed;--mut:#9aa3ad;--acc:#8fb8dd}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;touch-action:manipulation}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
@@ -17,13 +17,13 @@ header .t{font-size:17px;color:var(--mut);letter-spacing:1px}
 main{padding:10px 14px 28px;max-width:560px;margin:0 auto}
 h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-spacing:1px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.qbtn{background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--tx);font-size:19px;line-height:1.35;padding:18px 12px;min-height:72px;text-align:left}
+.qbtn{background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--tx);font-size:17px;line-height:1.35;padding:18px 12px;min-height:72px;text-align:left}
 .qbtn:active{background:#2a3038}
 #answer{display:none}
 #qtitle{font-size:calc(var(--fs) + 3px);line-height:1.4;margin:18px 2px 16px;font-weight:700}
 .point{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:16px 16px;margin:0 0 12px;font-size:var(--fs);line-height:1.55}
 .nav{display:flex;gap:10px;margin-top:18px}
-.nav button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;font-size:19px;padding:20px 8px;min-height:68px}
+.nav button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;font-size:17px;padding:18px 8px;min-height:68px}
 .nav button:active{background:#2a3038}
 .nav .back{flex:1.6;border-color:var(--acc);font-weight:700}
 </style>
@@ -32,8 +32,8 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
 <header>
   <div class="t">116 備忘</div>
   <div class="fontbtns">
-    <button id="f1" class="on" onclick="setFont(21,this)">大</button>
-    <button id="f2" onclick="setFont(26,this)">特大</button>
+    <button id="f1" class="on" onclick="setFont(17,this)">中</button>
+    <button id="f2" onclick="setFont(20,this)">大</button>
   </div>
 </header>
 <main>
@@ -78,7 +78,14 @@ function setFont(px,btn){
   btn.classList.add('on');
   try{localStorage.setItem('fs',px)}catch(e){}
 }
-try{const s=localStorage.getItem('fs');if(s==='26')setFont(26,document.getElementById('f2'))}catch(e){}
+try{const s=localStorage.getItem('fs');if(s==='20')setFont(20,document.getElementById('f2'))}catch(e){}
+
+let tx=0,ty=0;
+document.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(ans.style.display==='block' && dx<-60 && Math.abs(dy)<60) goHome();
+},{passive:true});
 </script>
 </body>
 </html>
