@@ -27,12 +27,24 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
 .nav button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;font-size:17px;padding:18px 8px;min-height:68px}
 .nav button:active{background:#2a3038}
 .nav .back{flex:1.6;border-color:var(--acc);font-weight:700}
+.qbtn{position:relative}
+.qbtn.marked{border-color:var(--acc);background:#24303c}
+.badge{display:none;position:absolute;top:8px;right:8px;background:var(--acc);color:#10151b;font-weight:700;font-size:14px;min-width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;padding:0 6px}
+.qbtn.marked .badge{display:block}
+#markbtn.on{color:var(--tx);border-color:var(--acc);background:#24303c}
+#queuebar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:6;background:#1b2027;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:10px;align-items:center}
+#queuebar .cnt{flex:1;color:var(--mut);font-size:15px}
+#queuebar button{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;font-size:16px;padding:14px 16px;min-height:52px}
+#queuebar #startbtn{border-color:var(--acc);font-weight:700;flex:1.4}
+#prog{color:var(--acc);font-size:15px;margin:14px 2px 0;font-weight:700}
+main{padding-bottom:110px}
 </style>
 </head>
 <body>
 <header>
   <div class="t">116 備忘</div>
   <div class="fontbtns">
+    <button id="markbtn" onclick="toggleMark()">標記</button>
     <button id="f1" class="on" onclick="setFont(17,this)">中</button>
     <button id="f2" onclick="setFont(20,this)">大</button>
   </div>
@@ -40,6 +52,7 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
 <main>
   <div id="home"></div>
   <div id="answer">
+    <div id="prog"></div>
     <div id="qtitle"></div>
     <div id="points"></div>
     <div class="nav">
@@ -49,29 +62,71 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
     </div>
   </div>
 </main>
+<div id="queuebar">
+  <div class="cnt" id="qcnt">已標記 0 題</div>
+  <button onclick="clearQueue()">清除</button>
+  <button id="startbtn" onclick="startQueue()">開始回答</button>
+</div>
 <script>
 const DATA = [{"name": "先被問到的機率最高", "qs": [{"n": 1, "label": "巡查編組", "title": "巡查編組是否充足？（115 年問過，116 規格已改）", "points": ["依單價分析表：每區巡路工4員（道路巡查及作業人員12個月，含交通工具及通報設備、器材、AI器材、事務費用），每區2組、兩區共8員，駐點內勤每區另外派1員；含假日、春節，每日一趟順逆向", "駐點內勤每區另外派1員（不占巡路工編制）、24 小時緊急值勤；自巡比率 92%（低 1% 扣 1,000 元無上限）、GPS 每 10 秒、影像 1080P 保存 2 個月", "不要再講舊的「2 人一組＋機動 1 人、8M 以上 3 天／以下 4 天」——那是保固巡檢，不是每日巡查，兩件事分開講"]}, {"n": 2, "label": "兩區人力機具", "title": "投兩區，人力機具夠嗎？會不會排擠？", "points": ["兩區分別編組、互為支援，機關同意可跨區支援；自有工班機具，可調派兩組，第三組以上有長期配合協力廠商", "原班人馬續任、不任意調動，避免交接問題；第2區八年經驗，第1區開工前派員提前熟悉各路段", "在建工程，排程以派案先後與料車動線錯開，不影響板橋派案時效"]}, {"n": 3, "label": "最想得標哪區", "title": "最想得標哪一區？為什麼？", "points": ["兩區都想得標：公司在板橋縣民大道三段、在地廠商，兩區里別路況都熟，人力機具可同時支應、互為支援", "理由講熟悉度與銜接：第2區得標第八年、路況里長管線都熟；另一區同樣編組支應，不會因投兩區降低品質"]}, {"n": 4, "label": "料廠・再生料", "title": "料廠品質怎麼管？再生料怎麼控制在 30% 以下、全新料怎麼保證？", "points": ["電腦控制配比出料、送審配比依工程會規範；分盤式再生粒料不超過 30%，偷加或比例不符刨除重鋪＋罰 50 萬，第二次依採購法 101 條", "出料全程錄影（至少 1280×720、3 台裝置即時看），駐廠確認錄影才出料；監造承辦可即時監看", "4 部拌合設備、6 位品管，特殊情形可互相支援；第三方報告"]}, {"n": 5, "label": "養護班料廠", "title": "養護班料廠怎麼供應？", "points": ["成功瀝青（樹林），台65線約 25–30 分鐘到板橋，符合 30 分鐘內料廠要求", "不要講合豐瀝青（鶯歌），那是舊答案"]}, {"n": 6, "label": "坑洞修補時效", "title": "坑洞修補流程與時效？", "points": ["通報 4 小時內進場臨補；方正修補派工原則 7 天內完成；掏空塌陷 4 小時到場判定、再 4 小時備機具開挖", "流程：切割→打除→澆置黏層→鋪設→夯實；交維擺設、完成拍照紀錄，後續巡查軌跡持續觀察", "坑洞類型最多；修補後養治約 1 小時撤收交維"]}]}, {"name": "工程管理（20 分，問最多）", "qs": [{"n": 7, "label": "交維・減少民怨", "title": "交維怎麼落實、怎麼減少民怨？", "points": ["施工前測量就定影響範圍：告示牌（含替代道路）、逐戶通知單、地上噴漆、里長前一天廣播；車流量大處與學校周邊加強告示", "支線封閉＋義交疏導，住戶陪同進出、車輛申請路權暫置範圍外；黏層路段提醒套塑膠袋防沾污", "交維人員勤前教育：引導繞道、不讓民眾闖入刨鋪範圍；未落實交維罰 1 萬，這點我們清楚"]}, {"n": 8, "label": "管線淺埋・觀音", "title": "管線淺埋怎麼查？（含觀音事件）", "points": ["施工前查挖管系統圖資（map.ntpc.gov.tw）、邀管線單位會勘、核准後施工；未查報罰 3 萬／路段累加，挖損再加罰賠償", "金屬探測器探金屬管障；不明物體先怪手試探試挖，必要時透地雷達探測出圖再開挖", "觀音事件：設計刨除 10 公分、管線實際淺埋 6 公分且非金屬探測不到、氣體公司事前未提供資料；本公司僅機械租借、也是受害者，事後已開內部勞安會議訂上述三項對策。板橋市區無工業氫氣／高壓氧氣管線"]}, {"n": 9, "label": "平整・洩水・壓實", "title": "平整度、洩水坡度、壓實度怎麼保證？", "points": ["鋪裝機電腦控制坡度；影響平整度主因是人孔高低、附屬設施高程、私設地坪斜坡道，施工前與相關單位及住戶協調調整", "平整度 ±0.6cm、新舊接縫 0.3cm；IRI ≤3.5 合格、3.5–4.2 扣款、>4.2 重做；壓實度 ≥95% 合格，94–95% 扣 5%、93–94% 扣 10%、<93% 挖除重鋪", "鑽心：全面刨鋪每 1,000m² 一顆，方正／路改每 500m² 一顆"]}, {"n": 10, "label": "跳料・巷弄", "title": "邊側跳料、巷弄壓不到怎麼辦？", "points": ["側邊刨除至 5 公分、交接面確實噴黏層、人工篩細粒料減少粗粒料、震動夯實機／電動錘夯實、接縫再塗黏層", "狹小巷弄只能二輪壓路機或震動夯實，壓實度先天受限；施工前與主辦、里長里民協調是否改水泥鋪面，一勞永逸", "完工後跳料用日本進口快速固化修補材，30 分鐘可通車、減少噪音與交通阻塞"]}, {"n": 11, "label": "排水・洩水坡度", "title": "無側溝巷弄排水、不規則巷弄洩水？", "points": ["先建議增設排水系統，路面導水效果有限", "鋪裝機抓洩水坡度（縱向）＋人工手扒導向（橫向）把水導到前後巷排水溝"]}, {"n": 12, "label": "黏層防污染", "title": "黏層噴灑怎麼防污染、堵排水？", "points": ["噴灑車噴頭方向固定不會亂撒；水溝格柵覆蓋蓋板防瀝青黏層掉落", "RC-70 溫度 40–80℃、灑佈量 0.15–0.45 L/m²"]}, {"n": 13, "label": "噪音", "title": "噪音怎麼降？", "points": ["刨除聲最大難避免；夜間施工深夜 12 點前完成刨除，對講機代替喇叭", "假日人潮多與主辦監造協調避開假日施工"]}, {"n": 14, "label": "完工後禁挖", "title": "施工後不久被管線單位開挖怎麼辦？", "points": ["完工路段向公所提報申請禁挖"]}, {"n": 15, "label": "路證申請", "title": "道路施工向哪個單位申請？", "points": ["與主辦討論路段、提報交維與施工計畫，路證由區公所核發"]}]}, {"name": "溫度與材料數字（委員愛考）", "qs": [{"n": 16, "label": "滾壓溫度", "title": "滾壓溫度？", "points": ["出廠 135–163℃、到工地 120–163℃、倒入鋪築機不得低於 120℃，低於 120℃ 可退車", "初壓 125–110℃、複壓 100–82℃、終壓不低於 65℃；冷卻至 50℃ 以下或養治後開放（DGAC 至少 2 小時、OGAC 至少 1 小時）", "刨除後 2 小時內鋪設；晴天、氣溫 ≥10℃、路面乾燥才鋪；標線當天復舊"]}, {"n": 17, "label": "材料數字", "title": "其他材料數字", "points": ["改質瀝青加熱 165–185℃ 不可超過；熱拌標線 180–220℃，二型標線抗滑 BPN65，TAF 實驗室英式擺錘試驗", "AC 最大粒徑 1 英寸（重車／高流量路段）；控制料溫防粒料析離", "冷拌瀝青：刨除料＋水＋乳化瀝青＋水泥拌合，發泡約 1–2 小時，衝擊試驗 IV>37 才鋪下一層（30cm 分兩層 15cm）", "R60C3：細刨除料 60%、天然骨材 37%、水泥 3%"]}, {"n": 18, "label": "IRI・ERI・AI", "title": "IRI／ERI／PCI／AI 辨識？", "points": ["IRI 國際糙度指標（雷射測距＋加速度規）；ERI 手機垂直加速度＋車速，成本低、與 IRI 平均誤差約 0.78；PCI 鋪面影像 AI 判斷損壞評級排優先改善", "AI 辨識 90% 以上是板橋、淡水照片資料學習成果；限制：靠車載監控上傳，車進不去的巷弄只能人力巡，無法取代人力"]}]}, {"name": "職安、保固、履約", "qs": [{"n": 19, "label": "安衛・勞安流程", "title": "安衛檢查員怎麼落實？勞安意外流程？", "points": ["進場前查安全帽、反光背心、安全鞋＋勤前教育；施工中巡視交維擺設、確實填自主檢查表", "意外立即停工、通報相關單位或 119；重大職災 8 小時內通報勞檢處，後續檢討改善", "近 5 年零重大職災"]}, {"n": 20, "label": "保固巡檢", "title": "保固範圍與巡檢？", "points": ["保固 1 年、保固保證金各分案結算 3%；範圍為瀝青路面，缺失以原分案工項修復", "保固巡檢 8M 以上每 3 天、以下每 4 天（與每日巡查分開）；承攬八年無搶修、幾乎無缺失，巡查或退保固發現缺失立即改善"]}, {"n": 21, "label": "國賠", "title": "國賠怎麼降？", "points": ["確實依巡查路線巡、坑洞 4 小時臨補、嚴重通報公所入案；加強路樹竄根、溝蓋破損巡檢通報", "有配合保險公司協助公所協調賠償，減少公務員麻煩；上一年無國賠事件"]}, {"n": 22, "label": "查核扣點・考核", "title": "查核扣點、考核怎麼爭取佳績？", "points": ["108 年扣 1 點是取樣未依四分法，已加強現場訓練、不再發生", "考核：施工前中後與主辦監造三方討論；請主辦協助移除路障、汰換老舊設施、水溝換新、人孔高程調整（附屬分數占比高）；本公司加強平整度與接縫"]}, {"n": 23, "label": "碳足跡・創意", "title": "碳足跡、創意、新工法？", "points": ["碳足跡自發性策略：因應暖化與刨除料過剩，帶動材料創新、爭取獎項提升能見度", "116 年配合綠能道路試辦：橡膠瀝青、轉爐石、冷拌、再生粒料，依機關指示與技術指導單位配合；里程牌拆除回收 121 元／個，殘值繳回機關"]}]}];
 const flat = DATA.flatMap(g=>g.qs);
 let cur = 0;
+let markMode=false, queue=[], qpos=-1;
 const home=document.getElementById('home'), ans=document.getElementById('answer');
 DATA.forEach(g=>{
   const h=document.createElement('h2'); h.textContent=g.name; home.appendChild(h);
   const grid=document.createElement('div'); grid.className='grid';
   g.qs.forEach(q=>{
-    const b=document.createElement('button'); b.className='qbtn'; b.textContent=q.label;
-    b.onclick=()=>show(q.n-1); grid.appendChild(b);
+    const b=document.createElement('button'); b.className='qbtn'; b.id='qb'+(q.n-1);
+    b.innerHTML=q.label+'<span class="badge"></span>';
+    b.onclick=()=>{ if(markMode) toggleQueue(q.n-1); else {qpos=-1;show(q.n-1);} };
+    grid.appendChild(b);
   });
   home.appendChild(grid);
 });
 function show(i){
   cur=(i+flat.length)%flat.length;
   const q=flat[cur];
+  document.getElementById('prog').textContent = qpos>=0 ? ('第 '+(qpos+1)+' / '+queue.length+' 題') : '';
   document.getElementById('qtitle').textContent=q.title;
   const box=document.getElementById('points'); box.innerHTML='';
   q.points.forEach(p=>{const d=document.createElement('div');d.className='point';d.textContent=p;box.appendChild(d);});
   home.style.display='none'; ans.style.display='block'; window.scrollTo(0,0);
 }
-function step(d){show(cur+d)}
+function step(d){
+  if(qpos>=0){
+    const np=qpos+d;
+    if(np>=queue.length){ clearQueue(); goHome(); return; }
+    if(np<0) return;
+    qpos=np; show(queue[qpos]); return;
+  }
+  show(cur+d);
+}
+function toggleMark(){
+  markMode=!markMode;
+  document.getElementById('markbtn').classList.toggle('on',markMode);
+  document.getElementById('markbtn').textContent=markMode?'標記中':'標記';
+  refreshQueue();
+}
+function toggleQueue(i){
+  const k=queue.indexOf(i);
+  if(k>=0) queue.splice(k,1); else queue.push(i);
+  refreshQueue();
+}
+function refreshQueue(){
+  flat.forEach((q,i)=>{
+    const b=document.getElementById('qb'+i), k=queue.indexOf(i);
+    b.classList.toggle('marked',k>=0);
+    b.querySelector('.badge').textContent=k>=0?(k+1):'';
+  });
+  document.getElementById('qcnt').textContent='已標記 '+queue.length+' 題';
+  document.getElementById('queuebar').style.display=(markMode||queue.length)?'flex':'none';
+}
+function clearQueue(){ queue=[]; qpos=-1; refreshQueue(); }
+function startQueue(){
+  if(!queue.length) return;
+  qpos=0; show(queue[0]);
+}
 function goHome(){ans.style.display='none';home.style.display='block';window.scrollTo(0,0)}
 function setFont(px,btn){
   document.documentElement.style.setProperty('--fs',px+'px');
@@ -86,7 +141,10 @@ function sStart(x,y){sx=x;sy=y;swiping=true}
 function sEnd(x,y){
   if(!swiping)return; swiping=false;
   const dx=x-sx, dy=y-sy;
-  if(document.getElementById('answer').style.display==='block' && dx<-40 && Math.abs(dx)>Math.abs(dy)) goHome();
+  if(document.getElementById('answer').style.display!=='block') return;
+  if(Math.abs(dx)<=40 || Math.abs(dx)<=Math.abs(dy)) return;
+  if(dx<0){ if(qpos>=0) step(1); else goHome(); }
+  else if(qpos>=0) step(-1);
 }
 document.addEventListener('touchstart',e=>sStart(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true});
 document.addEventListener('touchend',e=>sEnd(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true});
