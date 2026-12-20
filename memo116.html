@@ -37,7 +37,8 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
 #queuebar button{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;font-size:16px;padding:14px 16px;min-height:52px}
 #queuebar #startbtn{border-color:var(--acc);font-weight:700;flex:1.4}
 #prog{color:var(--acc);font-size:15px;margin:14px 2px 0;font-weight:700}
-main{padding-bottom:110px}
+main{padding-bottom:190px}
+#bigback{display:none;position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:7;background:var(--acc);color:#10151b;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:20px;min-height:68px}
 #tabs{position:sticky;top:53px;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 14px 8px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
 #tabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:999px;font-size:15px;padding:9px 14px}
 #tabs button.on{color:var(--tx);border-color:var(--acc);background:#24303c}
@@ -62,11 +63,12 @@ h2{scroll-margin-top:115px}
     <div id="points"></div>
     <div class="nav">
       <button onclick="step(-1)">‹ 上一題</button>
-      <button class="back" onclick="goHome()">返回</button>
+      
       <button onclick="step(1)">下一題 ›</button>
     </div>
   </div>
 </main>
+<button id="bigback" onclick="goHome()">‹ 返回列表</button>
 <div id="queuebar">
   <div class="cnt" id="qcnt">已標記 0 題</div>
   <button onclick="clearQueue()">清除</button>
@@ -100,7 +102,7 @@ function show(i){
   document.getElementById('qtitle').textContent=q.title;
   const box=document.getElementById('points'); box.innerHTML='';
   q.points.forEach(p=>{const d=document.createElement('div');d.className='point';d.textContent=p;box.appendChild(d);});
-  home.style.display='none'; ans.style.display='block'; tabs.style.display='none'; window.scrollTo(0,0);
+  home.style.display='none'; ans.style.display='block'; tabs.style.display='none';document.getElementById('bigback').style.display='block'; window.scrollTo(0,0);
 }
 function step(d){
   if(qpos>=0){
@@ -136,7 +138,7 @@ function startQueue(){
   if(!queue.length) return;
   qpos=0; show(queue[0]);
 }
-function goHome(){ans.style.display='none';home.style.display='block';tabs.style.display='flex';window.scrollTo(0,0)}
+function goHome(){ans.style.display='none';home.style.display='block';tabs.style.display='flex';document.getElementById('bigback').style.display='none';window.scrollTo(0,0)}
 function setFont(px,btn){
   document.documentElement.style.setProperty('--fs',px+'px');
   document.querySelectorAll('.fontbtns button').forEach(b=>b.classList.remove('on'));
