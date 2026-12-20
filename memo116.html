@@ -17,8 +17,8 @@ header .t{font-size:17px;color:var(--mut);letter-spacing:1px}
 .fontbtns button.on{color:var(--tx);border-color:var(--acc)}
 main{padding:10px 14px 28px;max-width:560px;margin:0 auto}
 h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-spacing:1px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.qbtn{background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--tx);font-size:17px;line-height:1.35;padding:14px 12px;min-height:60px;text-align:left}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.qbtn{background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--tx);font-size:15px;line-height:1.3;padding:12px 8px;min-height:58px;text-align:left}
 .qbtn:active{background:#2a3038}
 #answer{display:none}
 #qtitle{font-size:calc(var(--fs) + 3px);line-height:1.4;margin:18px 2px 16px;font-weight:700}
@@ -39,10 +39,10 @@ h2{font-size:15px;color:var(--mut);font-weight:600;margin:20px 2px 10px;letter-s
 #prog{color:var(--acc);font-size:15px;margin:14px 2px 0;font-weight:700}
 main{padding-bottom:190px}
 #bigback{display:none;position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:7;background:var(--acc);color:#10151b;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:20px;min-height:68px}
-#tabs{position:sticky;top:53px;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 14px 8px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
-#tabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:999px;font-size:15px;padding:9px 14px}
+#tabs{position:sticky;top:53px;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}
+#tabs button{flex:1 1 30%;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:999px;font-size:15px;padding:9px 14px}
 #tabs button.on{color:var(--tx);border-color:var(--acc);background:#24303c}
-h2{scroll-margin-top:115px}
+h2{scroll-margin-top:175px}
 </style>
 </head>
 <body>
